@@ -165,6 +165,21 @@ footer{border-top:1px solid #ffffff12;margin-top:24px}
  .compact-calculator .calc-total small{font-size:8px}
 }
 
+
+/* Smaller calculator and packages */
+.compact-calculator{max-width:420px;padding:12px;border-radius:16px}
+.compact-calculator .calc-title{font-size:15px;margin-bottom:8px}
+.compact-calculator .calc-total{min-height:0;padding:6px 4px}
+.compact-calculator .calc-total span{display:block;font-size:20px}
+.compact-calculator .calc-button{flex:0 0 40px;width:40px;height:44px;touch-action:manipulation}
+.compact-calculator .calc-help{margin:8px 0 0}
+#prices .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#prices .package{min-height:0;min-width:0;padding:8px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#prices .package .gem{font-size:13px}
+#prices .package strong{font-size:14px}
+#prices .package small{font-size:11px}
+@media(max-width:600px){#prices .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#orderStatus{text-align:center;color:var(--gold);min-height:1.2em;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -179,13 +194,13 @@ footer{border-top:1px solid #ffffff12;margin-top:24px}
     <div class="calc-total"><span id="calcPrice">18RB</span><small>HARGA</small></div>
     <button class="calc-button" type="button" id="calcPlus" aria-label="Tambah 50 diamond">+</button>
   </div>
-  <div class="calc-step">Setiap tombol menambah atau mengurangi 50 diamond.</div>
-  <div class="calc-help" id="calcHint">50 💎 = 18RB</div>
+    <div class="calc-help" id="calcHint">50 💎 = 18RB</div>
 </div>
 </section>
 <section id="prices" class="wrap" aria-label="Paket diamond">
 <div class="section-head"><div><div class="eyebrow">PILIHAN PAKET DIAMOND</div><h2>Daftar Harga Diamond</h2></div><div class="hint">Pilih paket diamond yang diinginkan</div></div>
-<div class="grid"><button class="package" type="button" data-price="34RB" data-dm="100DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>100DM</strong><small>34RB</small></button>
+<div class="grid"><button class="package" type="button" data-price="18RB" data-dm="50DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>50DM</strong><small>18RB</small></button>
+<button class="package" type="button" data-price="34RB" data-dm="100DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>100DM</strong><small>34RB</small></button>
 <button class="package" type="button" data-price="67RB" data-dm="200DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>200DM</strong><small>67RB</small></button>
 <button class="package" type="button" data-price="100RB" data-dm="300DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>300DM</strong><small>100RB</small></button>
 <button class="package" type="button" data-price="133RB" data-dm="400DM" aria-pressed="false"><span class="gem" aria-hidden="true">💎</span><strong>400DM</strong><small>133RB</small></button>
@@ -218,8 +233,9 @@ footer{border-top:1px solid #ffffff12;margin-top:24px}
 <div><label for="player">ID Pemain / ID Akun Game</label><input id="player" placeholder="Masukkan ID pemain" autocomplete="off"></div>
 <div><label>Paket Diamond yang Dipilih</label><div id="selected" class="selected">Belum ada paket yang dipilih</div><label for="note">Catatan tambahan (opsional)</label><input id="note" placeholder="Tambahkan catatan jika ada"></div>
 </div>
-<button class="btn primary wide" id="sendOrder">PESAN SEKARANG</button>
-<p class="note">Ketuk PESAN SEKARANG untuk membuka chat IMO penjual. Ringkasan pesanan akan disalin agar dapat langsung ditempel di chat. Pengisian diamond akan diproses setelah dikonfirmasi oleh penjual. Jangan pernah membagikan kata sandi atau kode OTP.</p>
+<button class="btn primary wide" id="sendOrder">BUY NOW</button>
+<p id="orderStatus" role="status"></p>
+<p class="note">Ketuk BUY NOW untuk membuka chat IMO penjual. Ringkasan pesanan akan disalin agar dapat langsung ditempel di chat. Pengisian diamond akan diproses setelah dikonfirmasi oleh penjual. Jangan pernah membagikan kata sandi atau kode OTP.</p>
 </div>
 </section>
 <section class="wrap"><div class="contact"><div><div class="eyebrow">LAYANAN PELANGGAN</div><h2>Perlu bantuan dengan pesanan?</h2><div class="hint">Hubungi penjual secara langsung melalui tombol ini.</div></div><a class="btn primary" href="https://s.imoim.net/6HWF81" target="_blank" rel="noopener">Hubungi Penjual</a></div></section>
@@ -247,10 +263,26 @@ function choosePackage(button) {
   selectedBox.textContent = `${selectedPackage.diamonds} — ${selectedPackage.price}`;
 }
 packageButtons.forEach(button => {
-  button.addEventListener('click', () => choosePackage(button));
+  button.addEventListener('click', () => {
+    calculatorCount = parseInt(button.dataset.dm.replace('.', ''), 10) / 50;
+    updateCalculator();
+    choosePackage(button);
+  });
 });
 
-// Calculator: 50 diamonds = 18RB; every additional 50 diamonds adds 8RB.
+// Calculator follows the price poster: 320RB per 1000, plus the package for the
+// remaining hundreds, plus 18RB for a remaining 50.
+const hundredPrices = [0, 34, 67, 100, 133, 163, 195, 228, 261, 290];
+function priceFor(diamonds) {
+  return Math.floor(diamonds / 1000) * 320
+    + hundredPrices[Math.floor((diamonds % 1000) / 100)]
+    + (diamonds % 100 ? 18 : 0);
+}
+function formatPrice(rb) {
+  if (rb < 1000) return `${rb}RB`;
+  const rest = rb % 1000;
+  return `${formatNumber(Math.floor(rb / 1000))}JT${rest ? rest + 'RB' : ''}`;
+}
 const calcDiamonds = document.getElementById('calcDiamonds');
 const calcPrice = document.getElementById('calcPrice');
 const calcHint = document.getElementById('calcHint');
@@ -259,14 +291,14 @@ const calcPlus = document.getElementById('calcPlus');
 
 function updateCalculator() {
   const diamonds = calculatorCount * 50;
-  const price = 18 + (calculatorCount - 1) * 8;
+  const price = formatPrice(priceFor(diamonds));
   calcDiamonds.textContent = formatNumber(diamonds);
-  calcPrice.textContent = `${formatNumber(price)}RB`;
-  calcHint.textContent = `${formatNumber(diamonds)} 💎 = ${formatNumber(price)}RB`;
+  calcPrice.textContent = price;
+  calcHint.textContent = `${formatNumber(diamonds)} 💎 = ${price}`;
   calcMinus.disabled = calculatorCount <= 1;
   selectedPackage = {
     diamonds: `${formatNumber(diamonds)}DM`,
-    price: `${formatNumber(price)}RB`
+    price
   };
   packageButtons.forEach(item => item.setAttribute('aria-pressed', 'false'));
   selectedBox.textContent = `${selectedPackage.diamonds} — ${selectedPackage.price}`;
@@ -283,42 +315,44 @@ calcMinus.addEventListener('click', () => {
 });
 updateCalculator();
 
-document.getElementById('sendOrder').addEventListener('click', async () => {
+const orderStatus = document.getElementById('orderStatus');
+
+function copyText(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (error) {}
+  area.remove();
+  if (!ok && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+}
+
+document.getElementById('sendOrder').addEventListener('click', () => {
   const player = playerInput.value.trim();
   if (!player) {
-    alert('Silakan masukkan ID Pemain / ID Akun Game terlebih dahulu.');
+    orderStatus.textContent = 'Masukkan ID Pemain terlebih dahulu.';
     playerInput.focus();
     return;
   }
-  if (!selectedPackage) {
-    alert('Silakan pilih paket diamond terlebih dahulu.');
-    return;
-  }
-
   const note = noteInput.value.trim();
-  const orderMessage =
+  copyText(
 `PESANAN RT DIMAS OFFICIAL
 ID Pemain: ${player}
 Paket: ${selectedPackage.diamonds}
 Harga: ${selectedPackage.price}
 Catatan: ${note || 'Tidak ada'}
 
-Saya ingin memesan paket ini. Mohon konfirmasi pesanan saya.`;
+Saya ingin memesan paket ini. Mohon konfirmasi pesanan saya.`);
+  orderStatus.textContent = 'Membuka chat IMO. Tempel (paste) pesanan di chat lalu kirim.';
 
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(orderMessage);
-    copied = true;
-  } catch (error) {
-    copied = false;
-  }
-
-  window.open(imoLink, '_blank', 'noopener');
-  if (copied) {
-    alert('Ringkasan pesanan berhasil disalin. Tempelkan pesan tersebut ke obrolan IMO untuk mengirim pesanan.');
-  } else {
-    alert('Obrolan IMO akan dibuka. Jika pesan tidak tersalin otomatis, kirimkan detail paket dan ID pemain secara manual.');
-  }
+  // Open right away, inside the tap, so the browser does not block it
+  const chat = window.open(imoLink, '_blank');
+  if (chat) chat.opener = null;
+  else window.location.href = imoLink;
 });
 
 document.getElementById('year').textContent = new Date().getFullYear();
